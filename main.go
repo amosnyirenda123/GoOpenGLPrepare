@@ -109,9 +109,21 @@ func main() {
 	gl.VertexAttribPointer(1, 3, gl.FLOAT, false, 6*4, gl.PtrOffset(3*4))  // color
 	gl.EnableVertexAttribArray(1)
 
+	dataVertex, errVertex := prepare.ReadShaderFromFile("./shaders/vertex.vs")
+	dataFragment, errFragment := prepare.ReadShaderFromFile("./shaders/fragment.fs")
+	
+	var shader *prepare.Shader;
+
+	if errVertex == nil && errFragment == nil {
+		shader = prepare.NewShader(dataVertex, dataFragment)
+		shader.Use()
+		
+	}else {
+		panic("Could not read all obligatory shaders.")
+	}
+
 	// Compile and use shader
-	shader := prepare.NewShader(vertexShaderSrc, fragmentShaderSrc)
-	shader.Use()
+	
 
 	// cameraPosition 		:= mgl32.Vec3{ 0.0,  0.0,  0.0}
 	// cameraTarget   		:= mgl32.Vec3{ 0.0,  0.0,  0.0}
@@ -152,6 +164,11 @@ func main() {
 	// mvp := mgl32.Ident4()
 
 	shader.SetMat4("uMVP", mvp)
+
+	
+
+	
+
 
 	// Main loop
 	for !window.ShouldClose() {

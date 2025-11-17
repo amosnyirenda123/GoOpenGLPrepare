@@ -113,8 +113,6 @@ func (s *Shader) SetMat4(name string, mat mgl32.Mat4) {
     )
 }
 
-func CString(s string) *uint8 {
-    return gl.Str(s + "\x00")
-}
+
 
 
