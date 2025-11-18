@@ -1,182 +1,216 @@
 package main
 
 import (
+	"fmt"
 	"game/prepare"
 	"unsafe"
 
 	"github.com/go-gl/gl/all-core/gl"
+	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/go-gl/mathgl/mgl32"
 )
 
 const (
-	width        = 640
-	height       = 480
-	cubeVertices = 36
+	WIDTH  = 800
+	HEIGHT = 600
 )
 
-// Each vertex: x,y,z + r,g,b
-type point6 = [6]float32
+var deltaTime = 0.0
+var lastFrame = 0.0
 
-var points [cubeVertices]point6
+var vertices = []float32{
+    -0.5, -0.5, -0.5,
+     0.5, -0.5, -0.5,
+     0.5,  0.5, -0.5,
+     0.5,  0.5, -0.5,
+    -0.5,  0.5, -0.5,
+    -0.5, -0.5, -0.5,
 
-// 8 cube corners + color
-var vertexPositions = [8][6]float32  {
-    {-0.5, -0.5, -0.5,  1, 0, 0}, // 0
-    { 0.5, -0.5, -0.5,  0, 1, 0}, // 1
-    { 0.5,  0.5, -0.5,  0, 0, 1}, // 2
-    {-0.5,  0.5, -0.5,  1, 1, 0}, // 3
-    {-0.5, -0.5,  0.5,  1, 0, 1}, // 4
-    { 0.5, -0.5,  0.5,  0, 1, 1}, // 5
-    { 0.5,  0.5,  0.5,  1, 1, 1}, // 6
-    {-0.5,  0.5,  0.5,  0, 0, 0},  // 7
-};
+    -0.5, -0.5,  0.5,
+     0.5, -0.5,  0.5,
+     0.5,  0.5,  0.5,
+     0.5,  0.5,  0.5,
+    -0.5,  0.5,  0.5,
+    -0.5, -0.5,  0.5,
 
-var idx int = 0
+    -0.5,  0.5,  0.5,
+    -0.5,  0.5, -0.5,
+    -0.5, -0.5, -0.5,
+    -0.5, -0.5, -0.5,
+    -0.5, -0.5,  0.5,
+    -0.5,  0.5,  0.5,
 
+     0.5,  0.5,  0.5,
+     0.5,  0.5, -0.5,
+     0.5, -0.5, -0.5,
+     0.5, -0.5, -0.5,
+     0.5, -0.5,  0.5,
+     0.5,  0.5,  0.5,
 
-func quad(a, b, c, d int) {
-	points[idx] = vertexPositions[a]
-	idx++
-	points[idx] = vertexPositions[b]
-	idx++
-	points[idx] = vertexPositions[c]
-	idx++
-	points[idx] = vertexPositions[a]
-	idx++
-	points[idx] = vertexPositions[c]
-	idx++
-	points[idx] = vertexPositions[d]
-	idx++
+    -0.5, -0.5, -0.5,
+     0.5, -0.5, -0.5,
+     0.5, -0.5,  0.5,
+     0.5, -0.5,  0.5,
+    -0.5, -0.5,  0.5,
+    -0.5, -0.5, -0.5,
+
+    -0.5,  0.5, -0.5,
+     0.5,  0.5, -0.5,
+     0.5,  0.5,  0.5,
+     0.5,  0.5,  0.5,
+    -0.5,  0.5,  0.5,
+    -0.5,  0.5, -0.5,
 }
 
-// Fill points array for cube
-func buildCube() {
-	quad(1, 0, 3, 2) // back
-	quad(2, 3, 7, 6) // top
-	quad(3, 0, 4, 7) // left
-	quad(6, 5, 1, 2) // right
-	quad(4, 5, 6, 7) // front
-	quad(5, 4, 0, 1) // bottom
-}
 
-// Minimal shaders
-var vertexShaderSrc = `
-#version 330 core
-layout(location = 0) in vec3 vPosition;
-layout(location = 1) in vec3 vColor;
-
-uniform mat4 uMVP;
-
-out vec3 color;
-
-void main() {
-    gl_Position = uMVP * vec4(vPosition, 1.0);
-    color = vColor;
-}
-` + "\x00"
-
-var fragmentShaderSrc = `
-#version 330 core
-in vec3 color;
-out vec4 FragColor;
-
-void main() {
-    FragColor = vec4(color, 1.0);
-}
-` + "\x00"
-
-func main() {
-	// Build cube data
-	buildCube()
-
-	window := prepare.Init(width, height, "OpenGL Cube Example")
-	defer prepare.Terminate()
-
-	// VAO & VBO
-	var VAO, VBO uint32
-	gl.GenVertexArrays(1, &VAO)
-	gl.GenBuffers(1, &VBO)
-
-	gl.BindVertexArray(VAO)
-
-	// Upload vertex data
-	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
-	gl.BufferData(gl.ARRAY_BUFFER, int(unsafe.Sizeof(points)), unsafe.Pointer(&points[0][0]), gl.STATIC_DRAW)
-
-	// Setup vertex attributes
-	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 6*4, gl.PtrOffset(0))    // position
-	gl.EnableVertexAttribArray(0)
-	gl.VertexAttribPointer(1, 3, gl.FLOAT, false, 6*4, gl.PtrOffset(3*4))  // color
-	gl.EnableVertexAttribArray(1)
-
-	dataVertex, errVertex := prepare.ReadShaderFromFile("./shaders/vertex.vs")
-	dataFragment, errFragment := prepare.ReadShaderFromFile("./shaders/fragment.fs")
-	
-	var shader *prepare.Shader;
-
-	if errVertex == nil && errFragment == nil {
-		shader = prepare.NewShader(dataVertex, dataFragment)
-		shader.Use()
-		
-	}else {
-		panic("Could not read all obligatory shaders.")
+// processInput now sets window.ShouldClose on ESC and forwards movement to camera
+func processInput(window *glfw.Window, camera *prepare.Camera, deltaTime float32) {
+	if window.GetKey(glfw.KeyEscape) == glfw.Press {
+		window.SetShouldClose(true)
 	}
 
-	// Compile and use shader
-	
+	if window.GetKey(glfw.KeyW) == glfw.Press {
+		camera.ProcessKeyboard(prepare.FORWARD, deltaTime)
+	}
 
-	// cameraPosition 		:= mgl32.Vec3{ 0.0,  0.0,  0.0}
-	// cameraTarget   		:= mgl32.Vec3{ 0.0,  0.0,  0.0}
-	// cameraDirection 	:= cameraPosition.Sub(cameraTarget).Normalize() 
-	// worldUp				:= mgl32.Vec3{ 0.0, 1.0, 0.0 } // To help in getting the x direction
-	// cameraRight			:= worldUp.Cross(cameraDirection).Normalize() //x-direction
-	// cameraUp			:= cameraDirection.Cross(cameraRight)
+	if window.GetKey(glfw.KeyS) == glfw.Press {
+		camera.ProcessKeyboard(prepare.BACKWARD, deltaTime)
+	}
 
-	// cameraDirection, cameraUp and cameraRight form a coordinate space 
-	// LookAt matrix:	Rx, Ry,	Rz 	0
-	//					Ux, Uy, Uz	0
-	//					Dx, Dy, Dz	0
-	//					0	0	0	1
-	// R: Right, U: Up, D: Direction
-	// We then add a translation (no change in position since x:0, y:0, z:0)
-	// LookAt * arbitrary position transforms the arbitrary position into the coordinate space defined by the lookAt matrix
-	//
-	// LookAt matrix:	Rx, Ry,	Rz 	0		1	0	0	-Px
-	//					Ux, Uy, Uz	0	*	0	1	0	-Py
-	//					Dx, Dy, Dz	0		0	0	1	-Pz
-	//					0	0	0	1		0	0	0	1
-	// P: Camera Position
-	// The above calculation transforms the camera into the coordinate space defined by lookAt matrix
-	// LookAt matrix creates a view matrix that looks at a particular target
+	if window.GetKey(glfw.KeyA) == glfw.Press {
+		camera.ProcessKeyboard(prepare.LEFT, deltaTime)
+	}
+
+	if window.GetKey(glfw.KeyD) == glfw.Press {
+		camera.ProcessKeyboard(prepare.RIGHT, deltaTime)
+	}
+}
+
+func main() {
+	// Initialize GLFW, create window and OpenGL context
+	window := prepare.Init(WIDTH, HEIGHT, "OpenGL Cube Example")
+	defer prepare.Terminate()
 
 	
+	// Enable depth testing
+	gl.Enable(gl.DEPTH_TEST)
 
-	//Camera / MVP setup
-	model := mgl32.HomogRotate3DY(mgl32.DegToRad(25))
-	view := mgl32.LookAtV(
-		mgl32.Vec3{0, 0, 3.0},   // eye or position
-		mgl32.Vec3{0, 0, 0},   // center
-		mgl32.Vec3{0, 1, 0},   // up
+	// Load shaders (ReadShaderFromFile returns (string, error))
+	lightVertex, errLightVertex := prepare.ReadShaderFromFile("./shaders/light_cube.vs")
+	lightFragment, errLightFragment := prepare.ReadShaderFromFile("./shaders/light_cube.fs")
+	colorsVertex, errColorsVertex := prepare.ReadShaderFromFile("./shaders/colors.vs")
+	colorsFragment, errColorsFragment := prepare.ReadShaderFromFile("./shaders/colors.fs")
+
+	if errLightVertex != nil {
+		panic("Failed to load light vertex shader: " + errLightVertex.Error())
+	}
+	if errLightFragment != nil {
+		panic("Failed to load light fragment shader: " + errLightFragment.Error())
+	}
+	if errColorsVertex != nil {
+		panic("Failed to load colors vertex shader: " + errColorsVertex.Error())
+	}
+	if errColorsFragment != nil {
+		panic("Failed to load colors fragment shader: " + errColorsFragment.Error())
+	}
+
+	shaderLight := prepare.NewShader(lightVertex, lightFragment)
+	shaderColors := prepare.NewShader(colorsVertex, colorsFragment)
+
+	// Camera and light
+	camera := prepare.NewCamera()
+	camera.Position = mgl32.Vec3{0.0, 0.0, 3.0}
+	lightPos := mgl32.Vec3{1.2, 1.0, 2.0}
+
+	// VAO & VBO
+	var cubeVAO, VBO uint32
+	var lightCubeVAO uint32
+
+	gl.GenVertexArrays(1, &cubeVAO)
+	gl.GenBuffers(1, &VBO)
+
+	// Cleanup resources on exit
+	defer func() {
+		gl.DeleteVertexArrays(1, &cubeVAO)
+		gl.DeleteVertexArrays(1, &lightCubeVAO)
+		gl.DeleteBuffers(1, &VBO)
+	}()
+
+	// Setup cube VAO
+	gl.BindVertexArray(cubeVAO)
+
+	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
+	// size in bytes = number of floats * 4
+	gl.BufferData(gl.ARRAY_BUFFER, int(len(vertices))*4, unsafe.Pointer(&vertices[0]), gl.STATIC_DRAW)
+
+	// position attribute (3 floats, tightly packed)
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 3*4, gl.PtrOffset(0))
+	gl.EnableVertexAttribArray(0)
+
+	// lightCube VAO uses same VBO
+	gl.GenVertexArrays(1, &lightCubeVAO)
+	gl.BindVertexArray(lightCubeVAO)
+	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 3*4, gl.PtrOffset(0))
+	gl.EnableVertexAttribArray(0)
+
+	// Projection matrix (static here)
+	projection := mgl32.Perspective(
+		mgl32.DegToRad(45.0),
+		float32(WIDTH)/float32(HEIGHT),
+		0.1, 100,
 	)
-	projection := mgl32.Perspective(mgl32.DegToRad(45), float32(width)/height, 0.1, 100)
-	mvp := projection.Mul4(view).Mul4(model)
-
-	// mvp := mgl32.Ident4()
-
-	shader.SetMat4("uMVP", mvp)
-
-	
-
-	
-
 
 	// Main loop
 	for !window.ShouldClose() {
+
+		// 1) time
+		currentFrame := glfw.GetTime()
+		deltaTime = currentFrame - lastFrame
+		lastFrame = currentFrame
+
+		// 2) poll events (updates keyboard state)
+		glfw.PollEvents()
+
+		// 3) process input
+		processInput(window, camera, float32(deltaTime))
+
+		// 4) clear color + depth
 		prepare.Clear(0.1, 0.1, 0.1, 1.0)
+		gl.Clear(gl.DEPTH_BUFFER_BIT)
 
-		gl.BindVertexArray(VAO)
-		gl.DrawArrays(gl.TRIANGLES, 0, cubeVertices)
+		// 5) update camera-dependent matrices per-frame
+		view := camera.GetViewMatrix()
 
+		// Draw colored cube
+		shaderColors.Use()
+		shaderColors.SetVec3("objectColor", mgl32.Vec3{1.0, 0.5, 0.31})
+		shaderColors.SetVec3("lightColor", mgl32.Vec3{1.0, 1.0, 1.0})
+		shaderColors.SetMat4("projection", projection)
+		shaderColors.SetMat4("view", view)
+
+		model := mgl32.Ident4()
+		shaderColors.SetMat4("model", model)
+
+		gl.BindVertexArray(cubeVAO)
+		gl.DrawArrays(gl.TRIANGLES, 0, 36)
+
+		// Draw light cube
+		shaderLight.Use()
+		shaderLight.SetMat4("projection", projection)
+		shaderLight.SetMat4("view", view)
+
+		model = mgl32.Ident4()
+		model = model.Mul4(mgl32.Translate3D(lightPos.X(), lightPos.Y(), lightPos.Z()))
+		model = model.Mul4(mgl32.Scale3D(0.2, 0.2, 0.2))
+		shaderLight.SetMat4("model", model)
+
+		gl.BindVertexArray(lightCubeVAO)
+		gl.DrawArrays(gl.TRIANGLES, 0, 36)
+
+		// 6) swap buffers
 		window.SwapBuffers()
 	}
+
+	fmt.Println("Exiting cleanly")
 }
