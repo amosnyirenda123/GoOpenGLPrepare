@@ -19,47 +19,48 @@ var deltaTime = 0.0
 var lastFrame = 0.0
 
 var vertices = []float32{
-    -0.5, -0.5, -0.5,
-     0.5, -0.5, -0.5,
-     0.5,  0.5, -0.5,
-     0.5,  0.5, -0.5,
-    -0.5,  0.5, -0.5,
-    -0.5, -0.5, -0.5,
+    // positions          // normals           // texture coords
+    -0.5, -0.5, -0.5,    0.0, 0.0, -1.0,     0.0, 0.0,
+     0.5, -0.5, -0.5,    0.0, 0.0, -1.0,     1.0, 0.0,
+     0.5,  0.5, -0.5,    0.0, 0.0, -1.0,     1.0, 1.0,
+     0.5,  0.5, -0.5,    0.0, 0.0, -1.0,     1.0, 1.0,
+    -0.5,  0.5, -0.5,    0.0, 0.0, -1.0,     0.0, 1.0,
+    -0.5, -0.5, -0.5,    0.0, 0.0, -1.0,     0.0, 0.0,
 
-    -0.5, -0.5,  0.5,
-     0.5, -0.5,  0.5,
-     0.5,  0.5,  0.5,
-     0.5,  0.5,  0.5,
-    -0.5,  0.5,  0.5,
-    -0.5, -0.5,  0.5,
+    -0.5, -0.5,  0.5,    0.0, 0.0, 1.0,      0.0, 0.0,
+     0.5, -0.5,  0.5,    0.0, 0.0, 1.0,      1.0, 0.0,
+     0.5,  0.5,  0.5,    0.0, 0.0, 1.0,      1.0, 1.0,
+     0.5,  0.5,  0.5,    0.0, 0.0, 1.0,      1.0, 1.0,
+    -0.5,  0.5,  0.5,    0.0, 0.0, 1.0,      0.0, 1.0,
+    -0.5, -0.5,  0.5,    0.0, 0.0, 1.0,      0.0, 0.0,
 
-    -0.5,  0.5,  0.5,
-    -0.5,  0.5, -0.5,
-    -0.5, -0.5, -0.5,
-    -0.5, -0.5, -0.5,
-    -0.5, -0.5,  0.5,
-    -0.5,  0.5,  0.5,
+    -0.5,  0.5,  0.5,    -1.0, 0.0, 0.0,     1.0, 0.0,
+    -0.5,  0.5, -0.5,    -1.0, 0.0, 0.0,     1.0, 1.0,
+    -0.5, -0.5, -0.5,    -1.0, 0.0, 0.0,     0.0, 1.0,
+    -0.5, -0.5, -0.5,    -1.0, 0.0, 0.0,     0.0, 1.0,
+    -0.5, -0.5,  0.5,    -1.0, 0.0, 0.0,     0.0, 0.0,
+    -0.5,  0.5,  0.5,    -1.0, 0.0, 0.0,     1.0, 0.0,
 
-     0.5,  0.5,  0.5,
-     0.5,  0.5, -0.5,
-     0.5, -0.5, -0.5,
-     0.5, -0.5, -0.5,
-     0.5, -0.5,  0.5,
-     0.5,  0.5,  0.5,
+     0.5,  0.5,  0.5,    1.0, 0.0, 0.0,      1.0, 0.0,
+     0.5,  0.5, -0.5,    1.0, 0.0, 0.0,      1.0, 1.0,
+     0.5, -0.5, -0.5,    1.0, 0.0, 0.0,      0.0, 1.0,
+     0.5, -0.5, -0.5,    1.0, 0.0, 0.0,      0.0, 1.0,
+     0.5, -0.5,  0.5,    1.0, 0.0, 0.0,      0.0, 0.0,
+     0.5,  0.5,  0.5,    1.0, 0.0, 0.0,      1.0, 0.0,
 
-    -0.5, -0.5, -0.5,
-     0.5, -0.5, -0.5,
-     0.5, -0.5,  0.5,
-     0.5, -0.5,  0.5,
-    -0.5, -0.5,  0.5,
-    -0.5, -0.5, -0.5,
+    -0.5, -0.5, -0.5,    0.0, -1.0, 0.0,     0.0, 1.0,
+     0.5, -0.5, -0.5,    0.0, -1.0, 0.0,     1.0, 1.0,
+     0.5, -0.5,  0.5,    0.0, -1.0, 0.0,     1.0, 0.0,
+     0.5, -0.5,  0.5,    0.0, -1.0, 0.0,     1.0, 0.0,
+    -0.5, -0.5,  0.5,    0.0, -1.0, 0.0,     0.0, 0.0,
+    -0.5, -0.5, -0.5,    0.0, -1.0, 0.0,     0.0, 1.0,
 
-    -0.5,  0.5, -0.5,
-     0.5,  0.5, -0.5,
-     0.5,  0.5,  0.5,
-     0.5,  0.5,  0.5,
-    -0.5,  0.5,  0.5,
-    -0.5,  0.5, -0.5,
+    -0.5,  0.5, -0.5,    0.0, 1.0, 0.0,      0.0, 1.0,
+     0.5,  0.5, -0.5,    0.0, 1.0, 0.0,      1.0, 1.0,
+     0.5,  0.5,  0.5,    0.0, 1.0, 0.0,      1.0, 0.0,
+     0.5,  0.5,  0.5,    0.0, 1.0, 0.0,      1.0, 0.0,
+    -0.5,  0.5,  0.5,    0.0, 1.0, 0.0,      0.0, 0.0,
+    -0.5,  0.5, -0.5,    0.0, 1.0, 0.0,      0.0, 1.0,
 }
 
 
@@ -144,14 +145,23 @@ func main() {
 	gl.BufferData(gl.ARRAY_BUFFER, int(len(vertices))*4, unsafe.Pointer(&vertices[0]), gl.STATIC_DRAW)
 
 	// position attribute (3 floats, tightly packed)
-	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 3*4, gl.PtrOffset(0))
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 8*4, gl.PtrOffset(0))    // position
 	gl.EnableVertexAttribArray(0)
+
+	gl.VertexAttribPointer(1, 3, gl.FLOAT, false, 8*4, gl.PtrOffset(3*4))  // normal  
+	gl.EnableVertexAttribArray(1)
+	
+
+	gl.VertexAttribPointer(2, 2, gl.FLOAT, false, 8*4, gl.PtrOffset(6*4))  // texture coords
+	gl.EnableVertexAttribArray(2)
+
 
 	// lightCube VAO uses same VBO
 	gl.GenVertexArrays(1, &lightCubeVAO)
 	gl.BindVertexArray(lightCubeVAO)
 	gl.BindBuffer(gl.ARRAY_BUFFER, VBO)
-	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 3*4, gl.PtrOffset(0))
+
+	gl.VertexAttribPointer(0, 3, gl.FLOAT, false, 8*4, gl.PtrOffset(0))    // position only
 	gl.EnableVertexAttribArray(0)
 
 	// Projection matrix (static here)
@@ -188,6 +198,8 @@ func main() {
 		shaderColors.SetVec3("lightColor", mgl32.Vec3{1.0, 1.0, 1.0})
 		shaderColors.SetMat4("projection", projection)
 		shaderColors.SetMat4("view", view)
+		shaderColors.SetVec3("lightPos", lightPos)
+		shaderColors.SetVec3("viewPos", camera.Position) // for specular light calculation
 
 		model := mgl32.Ident4()
 		shaderColors.SetMat4("model", model)
@@ -199,6 +211,8 @@ func main() {
 		shaderLight.Use()
 		shaderLight.SetMat4("projection", projection)
 		shaderLight.SetMat4("view", view)
+		
+		
 
 		model = mgl32.Ident4()
 		model = model.Mul4(mgl32.Translate3D(lightPos.X(), lightPos.Y(), lightPos.Z()))
